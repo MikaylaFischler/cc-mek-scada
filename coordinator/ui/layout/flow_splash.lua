@@ -20,13 +20,22 @@ local ALIGN = core.ALIGN
 local function init(main)
     local mid_x, mid_y = math.floor(main.get_width() / 2), math.floor(main.get_height() / 2)
 
-    local variant = (style.theme.text == colors.black) and "light.nfp" or "dark.nfp"
+    local status
 
-    Image{parent=main,x=mid_x-14,y=mid_y-20,nfp="/coordinator/ui/imgs/cc-mek-scada_"..variant}
+    -- if height is okay for a single unit, it can still be too small for logo
+    if main.get_height() < 38 then
+        Waiting{parent=main,x=mid_x-2,y=mid_y-4}
 
-    Waiting{parent=main,x=mid_x-2,y=mid_y+10}
+        status = TextBox{parent=main,x=mid_x-15,y=mid_y+2,width=30,text="Waiting...",alignment=ALIGN.CENTER}
+    else
+        local variant = (style.theme.text == colors.black) and "light.nfp" or "dark.nfp"
 
-    local status = TextBox{parent=main,x=mid_x-15,y=mid_y+15,width=30,text="Waiting...",alignment=ALIGN.CENTER}
+        Image{parent=main,x=mid_x-14,y=mid_y-18,nfp="/coordinator/ui/imgs/cc-mek-scada_"..variant}
+
+        Waiting{parent=main,x=mid_x-2,y=mid_y+12}
+
+        status = TextBox{parent=main,x=mid_x-15,y=mid_y+17,width=30,text="Waiting...",alignment=ALIGN.CENTER}
+    end
 
     status.register(ioctl.get_db().os_ps, "splash_status_flow", status.set_value)
 end
