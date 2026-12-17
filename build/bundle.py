@@ -163,7 +163,7 @@ ccmsim_script = ccmsim_file.read()
 ccmsim_file.close()
 
 # get minified decompression library
-deflate_file = open("./build/libdeflate/ccmsi-deflate.lua", "r")
+deflate_file = open("./build/libdeflate/ccmsim-deflate.lua", "r")
 deflate_lib = deflate_file.read()
 deflate_file.close()
 
