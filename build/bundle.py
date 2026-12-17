@@ -5,6 +5,9 @@ import zlib
 
 path_prefix = "./_minified/"
 
+# control styling of app_files text
+PRETTY_EN = False
+
 # get git build info
 build = subprocess.check_output(["git", "describe", "--tags"]).strip().decode('UTF-8')
 
@@ -116,11 +119,14 @@ manifest = {
     "depends" : [ "system", "scada-common", "graphics", "lockbox" ]
 }
 
+PRETTY_SPACES = " " if PRETTY_EN else ""
+PRETTY_NEWLINE = "\n" if PRETTY_EN else ""
+
 # append data to a blob, returning its position as a Lua table
 def add_data(blob, data):
     first = len(blob) + 1
     blob.extend(data)
-    return f"{{ {first}, {len(blob)} }}"
+    return f"{{{PRETTY_SPACES}{first},{PRETTY_SPACES}{len(blob)}{PRETTY_SPACES}}}"
 
 # find a long comment level that the binary data can't unintentionally close early
 def comment_eq(blob):
@@ -138,18 +144,18 @@ def write_bundle(path, script, blob):
     f.write(script.encode('UTF-8') + b"\n--[" + eq + b"[" + blob + b"]" + eq + b"]")
     f.close()
 
-    print(f"{path}: {os.path.getsize(path)} bytes")
+    print(f"created bundle '{path}' ({os.path.getsize(path)} bytes)")
 
 # write the application installation items as Lua tables
 def write_items(body, items, indent, blob):
-    indent_str = " " * indent
+    indent_str = PRETTY_SPACES * indent
     for key, value in items.items():
         if isinstance(value, bytes):
-            body = body + f"{indent_str}['{key}'] = {add_data(blob, value)},\n"
+            body = body + f"{indent_str}['{key}']{PRETTY_SPACES}={PRETTY_SPACES}{add_data(blob, value)},{PRETTY_NEWLINE}"
         else:
-            body = body + f"{indent_str}['{key}'] = {{\n"
+            body = body + f"{indent_str}['{key}']{PRETTY_SPACES}={PRETTY_SPACES}{{{PRETTY_NEWLINE}"
             body = write_items(body, value, indent + 4, blob)
-            body = body + f"{indent_str}}},\n"
+            body = body + f"{indent_str}}},{PRETTY_NEWLINE}"
 
     return body
 
@@ -183,7 +189,7 @@ for app in [ "reactor-plc", "rtu", "supervisor", "coordinator", "pocket" ]:
     depends.append(app)
 
     # common files now included with app files
-    body = "local app_files = {\n"
+    body = f"local app_files = {{{PRETTY_NEWLINE}"
 
     for depend in depends:
         body = body + write_items("", { f"{depend}": manifest["files"][depend] }, 4, app_blob)
@@ -198,16 +204,9 @@ for app in [ "reactor-plc", "rtu", "supervisor", "coordinator", "pocket" ]:
     # include the closing bracket of the comment
     tail = len(comment_eq(app_blob)) + 2
 
-    body = body + f"""
--- install manifest JSON and offline installer
-local install_manifest = {manifest_entry}
-local ccmsi_offline = {ccmsim_entry}
+    body = body + f"""local install_manifest, ccmsi_offline = {manifest_entry}, {ccmsim_entry}
 
-local function green() term.setTextColor(colors.green) end
-local function white() term.setTextColor(colors.white) end
-local function lgray() term.setTextColor(colors.lightGray) end
-
--- read the compressed data from the end
+-- read the compressed data from the binary comment at the end of this file
 local handle = fs.open(shell.getRunningProgram(), "rb")
 local app_data = handle.readAll():sub(-({len(app_blob)} + {tail}), -({tail} + 1))
 handle.close()
@@ -215,12 +214,10 @@ handle.close()
 -- delete the uploaded file to free up space
 fs.delete("{app_file}")
 
--- decompression library
 local LibDeflate = (function()
 {deflate_lib}
 end)()
 
--- get started installing
 {script}"""
 
     write_bundle("./BUNDLE/" + app_file, body, app_blob)
