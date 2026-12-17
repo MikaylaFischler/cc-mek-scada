@@ -1,7 +1,7 @@
-import base64
 import json
 import os
 import subprocess
+import zlib
 
 path_prefix = "./_minified/"
 
@@ -18,8 +18,12 @@ def list_files(path):
 
     return list
 
-# recursively encode files with base64
-def encode_recursive(path):
+# compress files for bundling
+def compress(text):
+    return zlib.compress(text.encode('UTF-8'), 9)
+
+# recursively compress files
+def compress_recursive(path):
     list = {}
 
     for item in os.listdir(path):
@@ -27,22 +31,22 @@ def encode_recursive(path):
 
         if os.path.isfile(item_path):
             handle = open(item_path, 'r')
-            list[item] = base64.b64encode(bytes(handle.read(), 'UTF-8')).decode('ASCII')
+            list[item] = compress(handle.read())
             handle.close()
         else:
-            list[item] = encode_recursive(item_path)
+            list[item] = compress_recursive(item_path)
 
     return list
 
-# encode listed files with base64
-def encode_files(files):
+# compress listed files
+def compress_files(files):
     list = {}
 
     for item in files:
         item_path = path_prefix + './' + item
 
         handle = open(item_path, 'r')
-        list[item] = base64.b64encode(bytes(handle.read(), 'UTF-8')).decode('ASCII')
+        list[item] = compress(handle.read())
         handle.close()
 
     return list
@@ -85,16 +89,16 @@ manifest = {
     },
     "files" : {
         # common files
-        "system" : encode_files([ "initenv.lua", "startup.lua", "configure.lua", "LICENSE" ]),
-        "scada-common" : encode_recursive(path_prefix + "./scada-common"),
-        "graphics" : encode_recursive(path_prefix + "./graphics"),
-        "lockbox" : encode_recursive(path_prefix + "./lockbox"),
+        "system" : compress_files([ "initenv.lua", "startup.lua", "configure.lua", "LICENSE" ]),
+        "scada-common" : compress_recursive(path_prefix + "./scada-common"),
+        "graphics" : compress_recursive(path_prefix + "./graphics"),
+        "lockbox" : compress_recursive(path_prefix + "./lockbox"),
         # platform files
-        "reactor-plc" : encode_recursive(path_prefix + "./reactor-plc"),
-        "rtu" : encode_recursive(path_prefix + "./rtu"),
-        "supervisor" : encode_recursive(path_prefix + "./supervisor"),
-        "coordinator" : encode_recursive(path_prefix + "./coordinator"),
-        "pocket" : encode_recursive(path_prefix + "./pocket"),
+        "reactor-plc" : compress_recursive(path_prefix + "./reactor-plc"),
+        "rtu" : compress_recursive(path_prefix + "./rtu"),
+        "supervisor" : compress_recursive(path_prefix + "./supervisor"),
+        "coordinator" : compress_recursive(path_prefix + "./coordinator"),
+        "pocket" : compress_recursive(path_prefix + "./pocket"),
     },
     "install_files" : {
         # common files
@@ -112,15 +116,39 @@ manifest = {
     "depends" : [ "system", "scada-common", "graphics", "lockbox" ]
 }
 
+# append data to a blob, returning its position as a Lua table
+def add_data(blob, data):
+    first = len(blob) + 1
+    blob.extend(data)
+    return f"{{ {first}, {len(blob)} }}"
+
+# find a long comment level that the binary data can't unintentionally close early
+def comment_eq(blob):
+    k = 1
+    while b"]" + b"=" * k + b"]" in blob + b"]":
+        k += 1
+
+    return b"=" * k
+
+# write a script followed by its compressed data in a comment
+def write_bundle(path, script, blob):
+    eq = comment_eq(blob)
+
+    f = open(path, "wb")
+    f.write(script.encode('UTF-8') + b"\n--[" + eq + b"[" + blob + b"]" + eq + b"]")
+    f.close()
+
+    print(f"{path}: {os.path.getsize(path)} bytes")
+
 # write the application installation items as Lua tables
-def write_items(body, items, indent):
+def write_items(body, items, indent, blob):
     indent_str = " " * indent
     for key, value in items.items():
-        if isinstance(value, str):
-            body = body + f"{indent_str}['{key}'] = \"{value}\",\n"
+        if isinstance(value, bytes):
+            body = body + f"{indent_str}['{key}'] = {add_data(blob, value)},\n"
         else:
             body = body + f"{indent_str}['{key}'] = {{\n"
-            body = write_items(body, value, indent + 4)
+            body = write_items(body, value, indent + 4, blob)
             body = body + f"{indent_str}}},\n"
 
     return body
@@ -134,42 +162,19 @@ ccmsim_file = open("./build/offline/ccmsim.lua", "r")
 ccmsim_script = ccmsim_file.read()
 ccmsim_file.close()
 
-# create dependency bundled file
-dep_file = "common_" + build + ".lua"
-f_d = open("./BUNDLE/" + dep_file, "w")
-
-body_b = "local dep_files = {\n"
-
-for depend in manifest["depends"]:
-    body_b = body_b + write_items("", { f"{depend}": manifest["files"][depend] }, 4)
-body_b = body_b + "}\n"
-
-body_b = body_b + f"""
-if select("#", ...) == 0 then
-    term.setTextColor(colors.red)
-    print("You must run the other file you should have uploaded (it has the app in its name).")
-    term.setTextColor(colors.white)
-end
-
-return dep_files
-"""
-
-f_d.write(body_b)
-f_d.close()
+# get minified decompression library
+deflate_file = open("./build/libdeflate/ccmsi-deflate.lua", "r")
+deflate_lib = deflate_file.read()
+deflate_file.close()
 
 # application bundled files
 for app in [ "reactor-plc", "rtu", "supervisor", "coordinator", "pocket" ]:
     app_file = app + "_" + build + ".lua"
+    app_blob = bytearray()
 
     f_script = open("./build/offline/_offline.lua", "r")
     script = f_script.read()
     f_script.close()
-
-    f_a = open("./BUNDLE/" + app_file, "w")
-
-    body_a = "local app_files = {\n"
-
-    body_a = body_a + write_items("", { f"{app}": manifest["files"][app] }, 4) + "}\n"
 
     versions = manifest["common_versions"].copy()
     versions[app] = manifest["app_versions"][app]
@@ -177,37 +182,45 @@ for app in [ "reactor-plc", "rtu", "supervisor", "coordinator", "pocket" ]:
     depends = manifest["depends"].copy()
     depends.append(app)
 
+    # common files now included with app files
+    body = "local app_files = {\n"
+
+    for depend in depends:
+        body = body + write_items("", { f"{depend}": manifest["files"][depend] }, 4, app_blob)
+
+    body = body + "}\n"
+
     install_manifest = json.dumps({ "versions" : versions, "files" : manifest["install_files"], "depends" : depends })
 
-    body_a = body_a + f"""
--- install manifest JSON and offline installer
-local install_manifest = "{base64.b64encode(bytes(install_manifest, 'UTF-8')).decode('ASCII')}"
-local ccmsi_offline = "{base64.b64encode(bytes(ccmsim_script, 'UTF-8')).decode('ASCII')}"
+    manifest_entry = add_data(app_blob, compress(install_manifest))
+    ccmsim_entry = add_data(app_blob, compress(ccmsim_script))
 
-local function red() term.setTextColor(colors.red) end
+    # include the closing bracket of the comment
+    tail = len(comment_eq(app_blob)) + 2
+
+    body = body + f"""
+-- install manifest JSON and offline installer
+local install_manifest = {manifest_entry}
+local ccmsi_offline = {ccmsim_entry}
+
 local function green() term.setTextColor(colors.green) end
 local function white() term.setTextColor(colors.white) end
 local function lgray() term.setTextColor(colors.lightGray) end
 
-if not fs.exists("{dep_file}") then
-    red()
-    print("Missing '{dep_file}'! Please upload it, then run this file again.")
-    white()
-    return
-end
+-- read the compressed data from the end
+local handle = fs.open(shell.getRunningProgram(), "rb")
+local app_data = handle.readAll():sub(-({len(app_blob)} + {tail}), -({tail} + 1))
+handle.close()
 
--- rename the dependency file
-fs.move("{dep_file}", "install_depends.lua")
-
--- load the other file
-local dep_files = require("install_depends")
-
--- delete the uploaded files to free up space to actually install
+-- delete the uploaded file to free up space
 fs.delete("{app_file}")
-fs.delete("install_depends.lua")
+
+-- decompression library
+local LibDeflate = (function()
+{deflate_lib}
+end)()
 
 -- get started installing
 {script}"""
 
-    f_a.write(body_a)
-    f_a.close()
+    write_bundle("./BUNDLE/" + app_file, body, app_blob)

@@ -130,8 +130,8 @@ if #opts == 0 or opts[1] == "help" then
     lgray()
     println(" check     - check your installed versions")
     println(" update-rm - delete everything except the config,")
-    println("             so that you can upload files for a")
-    println("             new two-file off-line update")
+    println("             so that you can upload a file for a")
+    println("             new off-line update")
     println(" uninstall - delete all app files and config")
     return
 else
