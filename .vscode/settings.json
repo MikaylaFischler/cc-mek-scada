@@ -28,5 +28,9 @@
     "Lua.diagnostics.disable": [
         "duplicate-set-field",
         "inject-field"
+    ],
+    "Lua.workspace.ignoreDir": [
+        ".vscode",
+        "build/libdeflate",
     ]
 }
