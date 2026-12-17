@@ -1,21 +1,35 @@
+--[[
+CC-MEK-SCADA Install Manager (CCMSIM) Utility
+
+Copyright (c) 2024 - 2026 Mikayla Fischler
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and
+associated documentation files (the "Software"), to deal in the Software without restriction,
+including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense,
+and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT
+LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
+SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+]]--
+
 local IS_PKT = pocket ~= nil -- luacheck: ignore pocket
 
-local opts = { ... }
+local OPTS = { ... }
+
 local mode, app
 
 local out_w, out_h = term.getSize()
 
 local function tsc(c) term.setTextColor(c) end
-local function tbc(c) term.setBackgroundColor(c) end
 
 local function red() tsc(colors.red) end
 local function orange() tsc(colors.orange) end
 local function yellow() tsc(colors.yellow) end
 local function green() tsc(colors.green) end
-local function cyan() tsc(colors.cyan) end
-local function lblue() tsc(colors.lightBlue) end
 local function blue() tsc(colors.blue) end
-local function purple() tsc(colors.purple) end
 local function white() tsc(colors.white) end
 local function lgray() tsc(colors.lightGray) end
 
@@ -70,7 +84,7 @@ local function get_opt(opt, options)
 	return nil
 end
 
--- wait for any key to be pressed
+-- wait for any key press
 local function any_key() os.pullEvent("key_up") end
 
 -- ask the user yes or no
@@ -108,12 +122,10 @@ local function gen_tree(manifest, log)
 
 	local list, tree = { log }, {}
 
-	-- make a list of each and every file
 	for _, files in pairs(manifest.files) do for i = 1, #files do table.insert(list, files[i]) end end
 
 	for i = 1, #list do
 		local split = {}
----@diagnostic disable-next-line: discard-returns
 		string.gsub(list[i], "([^/]+)", function(c) split[#split + 1] = c end)
 		if #split == 1 then table.insert(tree, list[i])
 		else table.insert(tree, _tree_add(tree, split)) end
@@ -130,22 +142,21 @@ end
 local function _clean_dir(dir, tree)
 	if tree == nil then tree = {} end
 	local ls = fs.list(dir)
-	for _, val in pairs(ls) do
-		local path = dir.."/"..val
+	for _, l in pairs(ls) do
+		local path = dir.."/"..l
 		if fs.isDir(path) then
-			_clean_dir(path, tree[val])
+			_clean_dir(path, tree[l])
 			if #fs.list(path) == 0 then fs.delete(path);pln("deleted "..path) end
-		elseif (not _in_array(val, tree)) and (val ~= "config.lua" ) then
-			fs.delete(path)
-			pln("deleted "..path)
+		elseif (not _in_array(l, tree)) and l ~= "config.lua" then
+			fs.delete(path);pln("deleted "..path)
 		end
 	end
 end
 
 -- go through app/common directories to delete unused files
 local function clean(manifest)
-	local log = nil
-	if fs.exists(app..".settings") and settings.load(app..".settings") then
+	local log, cfg = nil, app..".settings"
+	if fs.exists(cfg) and settings.load(cfg) then
 		log = settings.get("LogPath")
 		if log:sub(1, 1) == "/" then log = log:sub(2) end
 	end
@@ -171,57 +182,71 @@ local function clean(manifest)
 	white()
 end
 
--- get and validate command line options
+-- startup header
 
 tsc(colors.magenta)
 if IS_PKT then pln("- SCADA Install Manager -")
 else pln("-- CC Mekanism SCADA Install Manager (Off-Line) --") end
 white()
 
-if #opts == 0 or opts[1] == "help" then
+-- handle command line options
+
+if #OPTS == 0 or OPTS[1] == "help" then
 	pln("usage: ccmsim <mode>")
-	pln("<mode>")
-	lgray()
-	pln(" check     - check your installed versions")
-	pln(" update-rm - delete everything except the config,")
-	pln("             so that you can upload a file for a")
-	pln("             new off-line update")
-	pln(" uninstall - delete all app files and config")
+
+	blue();pln("<mode>");lgray()
+	if IS_PKT then
+		pln(" check - check installed")
+		pln(" update-rm - delete everything")
+		pln("  except the config to make")
+		pln("  space for an install bundle")
+		pln(" uninstall - remove app")
+	else
+		pln(" check     - check your installed versions")
+		pln(" update-rm - delete everything except the config,")
+		pln("             so that you have space to upload a")
+		pln("             new off-line install bundle")
+		pln(" uninstall - delete files INCLUDING config/logs")
+	end
+
 	return
 else
-	mode = get_opt(opts[1], { "check", "update-rm", "uninstall" })
+	mode = get_opt(OPTS[1], { "check", "update-rm", "uninstall" })
 	if mode == nil then
-		red();pln("Unrecognized mode.");white()
+		red();pln("Invalid mode.");white()
 		return
 	end
 end
 
--- run selected mode
+-- main operation
+
+local ok, manifest
+
 if mode == "check" then
-	local local_ok, manifest = read_local_manifest()
-	if not local_ok then
+	ok, manifest = read_local_manifest()
+	if not ok then
 		yellow();pln("failed to load local installation information");white()
 	end
 
-	-- list all versions
+	-- list all installed versions
 	for key, value in pairs(manifest.versions) do
 		term.setTextColor(colors.purple)
 		print(string.format("%-14s", "["..key.."]"))
 		blue();pln(value);white()
 	end
 elseif mode == "update-rm" or mode == "uninstall" then
-	local ok, manifest = read_local_manifest()
+	ok, manifest = read_local_manifest()
 	if not ok then
-		red();pln("Error parsing local installation manifest.");white()
+		red();pln("Error parsing local installation manifest, cannot proceed.");white()
 		return
 	end
 
 	app = manifest.depends[#manifest.depends]
 
 	if mode == "uninstall" then
-		orange();pln("Uninstalling all app files...")
+		orange();pln("Uninstalling all "..app.." files...")
 	else
-		orange();pln("Deleting all app files except for configuration...")
+		orange();pln("Deleting all "..app.." files except for configuration...")
 	end
 
 	-- ask for confirmation
@@ -231,12 +256,12 @@ elseif mode == "update-rm" or mode == "uninstall" then
 	clean(manifest)
 
 	local file_list = manifest.files
-	local dependencies = manifest.depends
+	local deps = manifest.depends
 
 	-- delete all installed files
 	lgray()
-	for _, dependency in pairs(dependencies) do
-		local files = file_list[dependency]
+	for _, dep in pairs(deps) do
+		local files = file_list[dep]
 		for _, file in pairs(files) do
 			if fs.exists(file) then fs.delete(file);pln("deleted "..file) end
 		end
@@ -248,22 +273,18 @@ elseif mode == "update-rm" or mode == "uninstall" then
 		end
 
 		if fs.isDir(folder) then
-			fs.delete(folder)
-			pln("deleted directory "..folder)
+			fs.delete(folder);pln("deleted directory "..folder)
 		end
 	end
 
 	-- delete log file
-	local log_deleted = false
-	local settings_file = app..".settings"
-
-	if fs.exists(settings_file) and settings.load(settings_file) then
+	local log_deleted, cfg = false, app..".settings"
+	if fs.exists(cfg) and settings.load(cfg) then
 		local log = settings.get("LogPath")
 		if log ~= nil then
 			log_deleted = true
 			if fs.exists(log) then
-				fs.delete(log)
-				pln("deleted log file "..log)
+				fs.delete(log);pln("deleted log file "..log)
 			end
 		end
 	end
@@ -273,8 +294,8 @@ elseif mode == "update-rm" or mode == "uninstall" then
 	end
 
 	if mode == "uninstall" then
-		if fs.exists(settings_file) then
-			fs.delete(settings_file);pln("deleted "..settings_file)
+		if fs.exists(cfg) then
+			fs.delete(cfg);pln("deleted "..cfg)
 		end
 
 		fs.delete("install_manifest.json")
