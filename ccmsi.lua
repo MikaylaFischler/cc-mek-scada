@@ -17,7 +17,7 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 local ccs = require("cc.strings")
 
-local CCMSI_VERSION = "2.5"
+local CCMSI_VERSION = "3.0"
 
 local IS_PKT = pocket ~= nil -- luacheck: ignore pocket
 
@@ -192,6 +192,13 @@ local function show_pkg_change(name, v)
 	return v.v_local ~= v.v_remote
 end
 
+-- set the release channel
+local function set_channel(c)
+	target = c
+	manifest_url = MANIFEST_DIR..target.."/install_manifest.json"
+	build_url = BUILD_DIR..target.."/"
+end
+
 -- read the local manifest file
 local function read_local_manifest()
 	local ok, manifest, f = false, {}, fs.open("install_manifest.json", "r")
@@ -340,6 +347,24 @@ local function clean(manifest)
 	white()
 end
 
+if not shell or (#OPTS == 2 and type(OPTS[2]) == "string" and fs.exists(OPTS[2])) then
+	-- this file was require()'d rather than ran'
+
+	local nop = function () end
+	tsc, print, pln = nop, nop, nop
+
+	---@class ccmsi_lib installer library
+	local lib = {
+		VERSION = CCMSI_VERSION,
+		set_channel = set_channel,
+		is_update = is_update,
+		read_local_manifest = read_local_manifest,
+		read_remote_manifest = read_remote_manifest,
+	}
+
+    return lib
+end
+
 -- startup header
 
 tsc(colors.magenta)
@@ -395,14 +420,11 @@ else
 		return
 	end
 
-	target = OPTS[next_opt] or "main"
+	set_channel(OPTS[next_opt] or "main")
 	if target ~= "main" and target ~= "devel" then
 		red();pln("Invalid branch target.");white()
 		return
 	end
-
-	manifest_url = MANIFEST_DIR..target.."/install_manifest.json"
-	build_url = BUILD_DIR..target.."/"
 end
 
 -- main operation

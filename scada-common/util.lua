@@ -2,9 +2,9 @@
 -- Utility Functions
 --
 
-local cc_strings = require("cc.strings")
+local strings = require("cc.strings")
 
-local const      = require("scada-common.constants")
+local const   = require("scada-common.constants")
 
 local math = math
 local string = string
@@ -24,7 +24,7 @@ local t_pack   = table.pack
 local util = {}
 
 -- scada-common version
-util.version = "1.11.3"
+util.version = "1.12.0"
 
 util.TICK_TIME_S = 0.05
 util.TICK_TIME_MS = 50
@@ -126,7 +126,7 @@ end
 ---@return string[] lines
 function util.strwrap(str, limit)
     assert(limit > 0, "util.strwrap() limit not greater than 0")
-    return cc_strings.wrap(str, limit)
+    return strings.wrap(str, limit)
 end
 
 -- make sure a string is at least 'width' long
@@ -134,16 +134,16 @@ end
 ---@param str string
 ---@param width integer minimum width
 ---@return string string
-function util.strminw(str, width) return cc_strings.ensure_width(str, width) end
+function util.strminw(str, width) return strings.ensure_width(str, width) end
 
 -- concatenation with built-in to string
 ---@nodiscard
 ---@param ... any
 ---@return string
 function util.concat(...)
-    local args, strings = t_pack(...), {}
-    for i = 1, args.n do strings[i] = util.strval(args[i]) end
-    return t_concat(strings)
+    local args, strs = t_pack(...), {}
+    for i = 1, args.n do strs[i] = util.strval(args[i]) end
+    return t_concat(strs)
 end
 
 -- alias
