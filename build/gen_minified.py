@@ -139,8 +139,7 @@ if __name__ == "__main__":
             OUTPUT = sys.argv[1]
             break
 
-    if not os.path.exists(OUTPUT):
-        raise FileNotFoundError(f"{OUTPUT} does not exist")
+    os.makedirs(OUTPUT, exist_ok=True)
 
     # minify applications and libraries
     summaries = []
