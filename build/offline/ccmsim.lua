@@ -196,16 +196,12 @@ if #OPTS == 0 or OPTS[1] == "help" then
 
 	blue();pln("<mode>");lgray()
 	if IS_PKT then
-		pln(" check - check installed")
-		pln(" update-rm - delete everything")
-		pln("  except the config to make")
-		pln("  space for an install bundle")
-		pln(" uninstall - remove app")
+		pln(" check - check installed\n  versions")
+		pln(" update-rm - delete\n  everything except the\n  config to make space for\n  an install bundle")
+		pln(" uninstall - remove app,\n  config, and logs")
 	else
 		pln(" check     - check your installed versions")
-		pln(" update-rm - delete everything except the config,")
-		pln("             so that you have space to upload a")
-		pln("             new off-line install bundle")
+		pln(" update-rm - delete everything except the config,\n             so that you have space to upload a\n             new off-line install bundle")
 		pln(" uninstall - delete files INCLUDING config/logs")
 	end
 
