@@ -207,12 +207,12 @@ for app in [ "reactor-plc", "rtu", "supervisor", "coordinator", "pocket" ]:
     body = body + f"""local install_manifest, ccmsi_offline = {manifest_entry}, {ccmsim_entry}
 
 -- read the compressed data from the binary comment at the end of this file
-local handle = fs.open(shell.getRunningProgram(), "rb")
+local handle = fs.open("install_{app_file}", "rb")
 local app_data = handle.readAll():sub(-({len(app_blob)} + {tail}), -({tail} + 1))
 handle.close()
 
 -- delete the uploaded file to free up space
-fs.delete("{app_file}")
+fs.delete("install_{app_file}")
 
 local LibDeflate = (function()
 {deflate_lib}
