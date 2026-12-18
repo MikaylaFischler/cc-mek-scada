@@ -220,4 +220,4 @@ end)()
 
 {script}"""
 
-    write_bundle("./BUNDLE/" + app_file, body, app_blob)
+    write_bundle("./BUNDLE/install_" + app_file, body, app_blob)
