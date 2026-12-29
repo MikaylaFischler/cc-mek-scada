@@ -12,6 +12,7 @@ local network    = require("scada-common.network")
 local ppm        = require("scada-common.ppm")
 local tcd        = require("scada-common.tcd")
 local types      = require("scada-common.types")
+local update     = require("scada-common.update")
 local util       = require("scada-common.util")
 
 local core       = require("graphics.core")
@@ -182,6 +183,10 @@ local function main()
 
         -- log.debug(textutils.serialize(counters, { compact = true })); counters = {}
     end
+
+    -- initial check for updates
+    update.init(update.RELEASE_CHANNEL.DEVEL)
+    databus.tx_has_update(update.check())
 
     -- start clock
     loop_clock.start()

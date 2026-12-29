@@ -3,6 +3,7 @@
 --
 
 local util          = require("scada-common.util")
+local update        = require("scada-common.update")
 
 local databus       = require("supervisor.databus")
 local supervisor    = require("supervisor.supervisor")
@@ -50,6 +51,25 @@ local function init(panel, config)
     TextBox{parent=panel,y=1,text="SCADA SUPERVISOR",alignment=ALIGN.CENTER,fg_bg=style.theme.header}
 
     local page_div = Div{parent=panel,y=3}
+
+    --
+    -- update interface
+    --
+
+    if update.HAS_CCMSI then
+        local show_versions = PushButton{parent=panel,x=panel.get_width(),y=1,text="\x07",callback=function()end,fg_bg=style.theme.header,active_fg_bg=style.theme.highlight_box_bright,hidden=true}
+        local update_icon = PushButton{parent=panel,x=panel.get_width(),y=1,text="!",callback=function()end,fg_bg=cpair(colors.blue,style.theme.header.bkg),active_fg_bg=style.theme.highlight_box_bright,hidden=true}
+
+        update_icon.register(databus.ps, "has_update", function(has_update)
+            if has_update then
+                show_versions.hide()
+                update_icon.show()
+            else
+                update_icon.hide()
+                show_versions.show()
+            end
+        end)
+    end
 
     --
     -- system indicators
