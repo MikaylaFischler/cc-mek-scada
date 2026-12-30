@@ -4,6 +4,7 @@
 
 local tcd           = require("scada-common.tcd")
 local types         = require("scada-common.types")
+local update        = require("scada-common.update")
 local util          = require("scada-common.util")
 
 local databus       = require("reactor-plc.databus")
@@ -161,6 +162,27 @@ local function init(panel, config)
 
     local header = TextBox{parent=main_page,y=1,text="FISSION REACTOR PLC - UNIT ?",alignment=ALIGN.CENTER,fg_bg=style.theme.header}
     header.register(databus.ps, "unit_id", function (id) header.set_value(util.c("FISSION REACTOR PLC - UNIT ", id)) end)
+
+    --
+    -- update interface
+    --
+
+    if update.HAS_CCMSI then
+        local update_div = Div{parent=main_page,x=main_page.get_width(),y=1,width=1,height=1}
+
+        local show_versions = PushButton{parent=update_div,y=1,text="\x07",callback=function()end,fg_bg=style.theme.header,active_fg_bg=style.theme.highlight_box_bright,hidden=true}
+        local update_avail  = PushButton{parent=update_div,y=1,text="!",callback=function()end,fg_bg=cpair(colors.blue,style.theme.header.bkg),active_fg_bg=style.theme.highlight_box_bright,hidden=true}
+
+        update_div.register(databus.ps, "has_update", function(has_update)
+            if has_update then
+                show_versions.hide()
+                update_avail.show()
+            else
+                update_avail.hide()
+                show_versions.show()
+            end
+        end)
+    end
 
     --
     -- system indicators

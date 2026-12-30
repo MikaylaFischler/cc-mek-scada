@@ -397,6 +397,12 @@ function ioctl.fp_versions(firmware_v, comms_v)
     io.fp.ps.publish("comms_version", comms_v)
 end
 
+-- report update status
+---@param has_update boolean
+function ioctl.fp_has_update(has_update)
+    io.fp.ps.publish("has_update", has_update)
+end
+
 -- report presence of the wired comms modem
 ---@param has_modem boolean
 function ioctl.fp_has_wd_modem(has_modem)

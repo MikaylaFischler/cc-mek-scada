@@ -2,8 +2,8 @@
 -- Supervisor Front Panel GUI
 --
 
-local util          = require("scada-common.util")
 local update        = require("scada-common.update")
+local util          = require("scada-common.util")
 
 local databus       = require("supervisor.databus")
 local supervisor    = require("supervisor.supervisor")
@@ -57,15 +57,17 @@ local function init(panel, config)
     --
 
     if update.HAS_CCMSI then
-        local show_versions = PushButton{parent=panel,x=panel.get_width(),y=1,text="\x07",callback=function()end,fg_bg=style.theme.header,active_fg_bg=style.theme.highlight_box_bright,hidden=true}
-        local update_icon = PushButton{parent=panel,x=panel.get_width(),y=1,text="!",callback=function()end,fg_bg=cpair(colors.blue,style.theme.header.bkg),active_fg_bg=style.theme.highlight_box_bright,hidden=true}
+        local update_div = Div{parent=panel,x=panel.get_width(),y=1,width=1,height=1}
 
-        update_icon.register(databus.ps, "has_update", function(has_update)
+        local show_versions = PushButton{parent=update_div,y=1,text="\x07",callback=function()end,fg_bg=style.theme.header,active_fg_bg=style.theme.highlight_box_bright,hidden=true}
+        local update_avail  = PushButton{parent=update_div,y=1,text="!",callback=function()end,fg_bg=cpair(colors.blue,style.theme.header.bkg),active_fg_bg=style.theme.highlight_box_bright,hidden=true}
+
+        update_div.register(databus.ps, "has_update", function(has_update)
             if has_update then
                 show_versions.hide()
-                update_icon.show()
+                update_avail.show()
             else
-                update_icon.hide()
+                update_avail.hide()
                 show_versions.show()
             end
         end)

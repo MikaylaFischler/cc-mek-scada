@@ -35,6 +35,7 @@ function databus.tx_versions(sv_v, comms_v)
 end
 
 -- transmit update status
+---@param has_update boolean
 function databus.tx_has_update(has_update)
     databus.ps.publish("has_update", has_update)
 end

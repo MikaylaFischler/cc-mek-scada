@@ -10,6 +10,7 @@ local log       = require("scada-common.log")
 local mqueue    = require("scada-common.mqueue")
 local network   = require("scada-common.network")
 local ppm       = require("scada-common.ppm")
+local update    = require("scada-common.update")
 local util      = require("scada-common.util")
 
 local backplane = require("reactor-plc.backplane")
@@ -208,6 +209,10 @@ local function main()
     end
 
     databus.tx_hw_status(plc_state)
+
+    -- initial check for updates
+    update.init(update.RELEASE_CHANNEL.DEVEL)
+    databus.tx_has_update(update.check())
 
     _println_no_fp("startup> completed")
     log.info("startup> completed")
