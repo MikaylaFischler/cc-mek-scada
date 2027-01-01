@@ -20,7 +20,7 @@ local plc       = require("reactor-plc.plc")
 local renderer  = require("reactor-plc.renderer")
 local threads   = require("reactor-plc.threads")
 
-local R_PLC_VERSION = "1.12.21"
+local R_PLC_VERSION = "1.13.0"
 
 local println = util.println
 local println_ts = util.println_ts

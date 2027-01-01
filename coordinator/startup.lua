@@ -21,7 +21,7 @@ local renderer    = require("coordinator.renderer")
 local sounder     = require("coordinator.sounder")
 local threads     = require("coordinator.threads")
 
-local COORDINATOR_VERSION = "1.13.2"
+local COORDINATOR_VERSION = "1.14.0"
 
 local CHUNK_LOAD_DELAY_S = 30.0
 

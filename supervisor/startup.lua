@@ -26,7 +26,7 @@ local supervisor = require("supervisor.supervisor")
 
 local svsessions = require("supervisor.session.svsessions")
 
-local SUPERVISOR_VERSION = "1.12.10"
+local SUPERVISOR_VERSION = "1.13.0"
 
 local println = util.println
 local println_ts = util.println_ts

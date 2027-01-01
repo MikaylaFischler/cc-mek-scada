@@ -348,7 +348,7 @@ local function clean(manifest)
 end
 
 if not shell or (#OPTS == 2 and type(OPTS[2]) == "string" and fs.exists(OPTS[2])) then
-	-- this file was require()'d rather than ran'
+	-- this file was require()'d rather than ran
 
 	local nop = function () end
 	tsc, print, pln = nop, nop, nop
