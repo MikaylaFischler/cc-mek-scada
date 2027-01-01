@@ -49,10 +49,12 @@ local function new_view(root)
     local btn_active = cpair(colors.white, colors.black)
     local label = cpair(colors.lightGray, colors.black)
 
-    PushButton{parent=about,x=2,y=3,text="Network             >",fg_bg=btn_fg_bg,active_fg_bg=btn_active,callback=nt_page.nav_to}
-    PushButton{parent=about,x=2,text="Firmware            >",fg_bg=btn_fg_bg,active_fg_bg=btn_active,callback=fw_page.nav_to}
-    PushButton{parent=about,x=2,text="Updates             >",fg_bg=btn_fg_bg,active_fg_bg=btn_active,callback=up_page.nav_to}
-    PushButton{parent=about,x=2,text="Host Details        >",fg_bg=btn_fg_bg,active_fg_bg=btn_active,callback=hw_page.nav_to}
+    local menu_body = Div{parent=about,x=2,y=3}
+
+    PushButton{parent=menu_body,text="Network             >",fg_bg=btn_fg_bg,active_fg_bg=btn_active,callback=nt_page.nav_to}
+    PushButton{parent=menu_body,text="Firmware            >",fg_bg=btn_fg_bg,active_fg_bg=btn_active,callback=fw_page.nav_to}
+    PushButton{parent=menu_body,text="Updates             >",fg_bg=btn_fg_bg,active_fg_bg=btn_active,callback=up_page.nav_to}
+    PushButton{parent=menu_body,text="Host Details        >",fg_bg=btn_fg_bg,active_fg_bg=btn_active,callback=hw_page.nav_to}
 
     --#region Network Details
 
@@ -63,24 +65,26 @@ local function new_view(root)
 
     PushButton{parent=nt_div,x=2,y=1,text="<",fg_bg=btn_fg_bg,active_fg_bg=btn_active,callback=about_page.nav_to}
 
-    TextBox{parent=nt_div,x=2,y=3,text="Pocket Address",fg_bg=label}
-    TextBox{parent=nt_div,x=2,text=util.c(os.getComputerID(),":",config.PKT_Channel)}
+    local nt_body = Div{parent=nt_div,x=2,y=3}
 
-    nt_div.line_break()
-    TextBox{parent=nt_div,x=2,text="Supervisor Address",fg_bg=label}
-    local sv = TextBox{parent=nt_div,x=2,text=""}
+    TextBox{parent=nt_body,text="Pocket Address",fg_bg=label}
+    TextBox{parent=nt_body,text=util.c(os.getComputerID(),":",config.PKT_Channel)}
 
-    nt_div.line_break()
-    TextBox{parent=nt_div,x=2,text="Coordinator Address",fg_bg=label}
-    local crd = TextBox{parent=nt_div,x=2,text=""}
+    nt_body.line_break()
+    TextBox{parent=nt_body,text="Supervisor Address",fg_bg=label}
+    local sv = TextBox{parent=nt_body,text=""}
+
+    nt_body.line_break()
+    TextBox{parent=nt_body,text="Coordinator Address",fg_bg=label}
+    local crd = TextBox{parent=nt_body,text=""}
 
     sv.register(db.ps, "sv_addr", sv.set_value)
     crd.register(db.ps, "api_addr", crd.set_value)
 
-    nt_div.line_break()
-    TextBox{parent=nt_div,x=2,text="Message Authentication",fg_bg=label}
+    nt_body.line_break()
+    TextBox{parent=nt_body,text="Message Authentication",fg_bg=label}
     local auth = util.trinary(type(config.AuthKey) == "string" and string.len(config.AuthKey) > 0, "HMAC-MD5", "None")
-    TextBox{parent=nt_div,x=2,text=auth}
+    TextBox{parent=nt_body,text=auth}
 
     --#endregion
 
@@ -91,32 +95,34 @@ local function new_view(root)
 
     PushButton{parent=fw_div,x=2,y=1,text="<",fg_bg=btn_fg_bg,active_fg_bg=btn_active,callback=about_page.nav_to}
 
-    local fw_list_box = ListBox{parent=fw_div,y=3,scroll_height=100,nav_fg_bg=cpair(colors.lightGray,colors.gray),nav_active=cpair(colors.white,colors.gray)}
+    local fw_body = Div{parent=fw_div,x=2,y=3}
 
-    local fw_list = Div{parent=fw_list_box,y=2,height=18}
+    local fw_list_box = ListBox{parent=fw_body,scroll_height=100,nav_fg_bg=cpair(colors.lightGray,colors.gray),nav_active=cpair(colors.white,colors.gray)}
 
-    TextBox{parent=fw_list,x=2,text="Pocket Version",fg_bg=label}
-    TextBox{parent=fw_list,x=2,text=db.version}
+    local fw_list = Div{parent=fw_list_box,height=18}
 
-    fw_list.line_break()
-    TextBox{parent=fw_list,x=2,text="Comms Version",fg_bg=label}
-    TextBox{parent=fw_list,x=2,text=comms.version}
+    TextBox{parent=fw_list,text="Pocket Version",fg_bg=label}
+    TextBox{parent=fw_list,text=db.version}
 
     fw_list.line_break()
-    TextBox{parent=fw_list,x=2,text="API Version",fg_bg=label}
-    TextBox{parent=fw_list,x=2,text=comms.api_version}
+    TextBox{parent=fw_list,text="Comms Version",fg_bg=label}
+    TextBox{parent=fw_list,text=comms.version}
 
     fw_list.line_break()
-    TextBox{parent=fw_list,x=2,text="Common Lib Version",fg_bg=label}
-    TextBox{parent=fw_list,x=2,text=util.version}
+    TextBox{parent=fw_list,text="API Version",fg_bg=label}
+    TextBox{parent=fw_list,text=comms.api_version}
 
     fw_list.line_break()
-    TextBox{parent=fw_list,x=2,text="Graphics Version",fg_bg=label}
-    TextBox{parent=fw_list,x=2,text=core.version}
+    TextBox{parent=fw_list,text="Common Lib Version",fg_bg=label}
+    TextBox{parent=fw_list,text=util.version}
 
     fw_list.line_break()
-    TextBox{parent=fw_list,x=2,text="Lockbox Version",fg_bg=label}
-    TextBox{parent=fw_list,x=2,text=lockbox.version}
+    TextBox{parent=fw_list,text="Graphics Version",fg_bg=label}
+    TextBox{parent=fw_list,text=core.version}
+
+    fw_list.line_break()
+    TextBox{parent=fw_list,text="Lockbox Version",fg_bg=label}
+    TextBox{parent=fw_list,text=lockbox.version}
 
     --#endregion
 
@@ -198,13 +204,14 @@ local function new_view(root)
 
     PushButton{parent=hw_div,x=2,y=1,text="<",fg_bg=btn_fg_bg,active_fg_bg=btn_active,callback=about_page.nav_to}
 
-    hw_div.line_break()
-    TextBox{parent=hw_div,x=2,text="Lua Version",fg_bg=label}
-    TextBox{parent=hw_div,x=2,text=_VERSION}
+    local hw_body = Div{parent=hw_div,x=2,y=3}
 
-    hw_div.line_break()
-    TextBox{parent=hw_div,x=2,text="Environment",fg_bg=label}
-    TextBox{parent=hw_div,x=2,text=_HOST,height=6}
+    TextBox{parent=hw_body,text="Lua Version",fg_bg=label}
+    TextBox{parent=hw_body,text=_VERSION}
+
+    hw_body.line_break()
+    TextBox{parent=hw_body,text="Environment",fg_bg=label}
+    TextBox{parent=hw_body,text=_HOST,height=6}
 
     --#endregion
 

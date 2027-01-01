@@ -23,7 +23,7 @@ local pocket    = require("pocket.pocket")
 local renderer  = require("pocket.renderer")
 local threads   = require("pocket.threads")
 
-local POCKET_VERSION = "1.6.0"
+local POCKET_VERSION = "1.6.1"
 
 local println = util.println
 local println_ts = util.println_ts
