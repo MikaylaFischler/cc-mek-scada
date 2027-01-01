@@ -362,7 +362,7 @@ if not shell or (#OPTS == 2 and type(OPTS[2]) == "string" and fs.exists(OPTS[2])
 		read_remote_manifest = read_remote_manifest,
 	}
 
-    return lib
+	return lib
 end
 
 -- startup header

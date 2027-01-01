@@ -14,6 +14,7 @@ local log       = require("scada-common.log")
 local mqueue    = require("scada-common.mqueue")
 local network   = require("scada-common.network")
 local ppm       = require("scada-common.ppm")
+local update    = require("scada-common.update")
 local util      = require("scada-common.util")
 
 local configure = require("pocket.configure")
@@ -175,6 +176,10 @@ local function main()
         -- init threads
         local main_thread   = threads.thread__main(__shared_memory)
         local render_thread = threads.thread__render(__shared_memory)
+
+        -- initial check for updates
+        update.init(update.RELEASE_CHANNEL.DEVEL)
+        ioctl.report_has_update(update.check(ioctl.report_checked_versions))
 
         log.info("startup> completed")
 
