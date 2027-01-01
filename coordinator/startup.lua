@@ -10,6 +10,7 @@ local log         = require("scada-common.log")
 local mqueue      = require("scada-common.mqueue")
 local network     = require("scada-common.network")
 local ppm         = require("scada-common.ppm")
+local update      = require("scada-common.update")
 local util        = require("scada-common.util")
 
 local backplane   = require("coordinator.backplane")
@@ -20,7 +21,7 @@ local renderer    = require("coordinator.renderer")
 local sounder     = require("coordinator.sounder")
 local threads     = require("coordinator.threads")
 
-local COORDINATOR_VERSION = "1.13.2"
+local COORDINATOR_VERSION = "1.14.0"
 
 local CHUNK_LOAD_DELAY_S = 30.0
 
@@ -247,6 +248,10 @@ local function main()
     -- init threads
     local main_thread   = threads.thread__main(__shared_memory)
     local render_thread = threads.thread__render(__shared_memory)
+
+    -- initial check for updates
+    update.init(update.RELEASE_CHANNEL.DEVEL)
+    ioctl.fp_has_update(update.check())
 
     log.info("startup> completed")
 

@@ -57,6 +57,12 @@ function databus.tx_versions(plc_v, comms_v)
     databus.ps.publish("comms_version", comms_v)
 end
 
+-- transmit update status
+---@param has_update boolean
+function databus.tx_has_update(has_update)
+    databus.ps.publish("has_update", has_update)
+end
+
 -- transmit unit ID
 ---@param id integer unit ID
 function databus.tx_id(id)

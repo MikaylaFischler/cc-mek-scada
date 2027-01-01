@@ -333,6 +333,24 @@ function ioctl.init_fac(conf)
     process.init(io, comms)
 end
 
+-- report update status
+---@param has_update boolean
+function ioctl.report_has_update(has_update)
+    io.ps.publish("has_update", has_update)
+end
+
+-- callback for update cache
+---@param cache update_cache
+function ioctl.report_checked_versions(cache)
+    for pkg, data in pairs(cache) do
+        io.ps.publish(pkg .. "_installed", data.installed)
+        io.ps.publish(pkg .. "_available", data.available)
+        io.ps.publish(pkg .. "_is_update", data.is_update)
+    end
+
+    io.ps.publish("update_check_time", util.time_s())
+end
+
 -- set network link state
 ---@param state POCKET_LINK_STATE
 ---@param sv_addr integer|false|nil supervisor address if linked, nil if unchanged, false if unlinked

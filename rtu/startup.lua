@@ -11,6 +11,7 @@ local log       = require("scada-common.log")
 local mqueue    = require("scada-common.mqueue")
 local network   = require("scada-common.network")
 local ppm       = require("scada-common.ppm")
+local update    = require("scada-common.update")
 local util      = require("scada-common.util")
 
 local backplane = require("rtu.backplane")
@@ -21,7 +22,7 @@ local rtu       = require("rtu.rtu")
 local threads   = require("rtu.threads")
 local uinit     = require("rtu.uinit")
 
-local RTU_VERSION = "1.15.5"
+local RTU_VERSION = "1.16.0"
 
 local println = util.println
 local println_ts = util.println_ts
@@ -151,6 +152,10 @@ local function main()
                 table.insert(_threads, units[i].thread.p_exec)
             end
         end
+
+        -- initial check for updates
+        update.init(update.RELEASE_CHANNEL.DEVEL)
+        databus.tx_has_update(update.check())
 
         log.info("startup> completed")
 
